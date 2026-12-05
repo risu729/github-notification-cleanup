@@ -29,7 +29,7 @@ jobs:
       - name: Install mise
         uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
-          version: 2026.12.2
+          version: 2026.12.3
       - name: Run check
         run: mise run check --lint
         env:
@@ -49,7 +49,7 @@ jobs:
       - name: Install mise
         uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
-          version: 2026.12.2
+          version: 2026.12.3
       - name: Run tests
         run: mise run test
   worker:
@@ -66,7 +66,7 @@ jobs:
       - name: Install mise
         uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
-          version: 2026.12.2
+          version: 2026.12.3
       - name: Build Worker
         run: mise run worker:build
       - name: Validate Worker deployment
