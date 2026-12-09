@@ -1,20 +1,20 @@
 name: Worker Deploy
-on:
+"on":
   push:
     branches:
       - main
     paths:
-      - ".github/workflows/worker-deploy.yml"
-      - "bun.lock"
-      - "migrations/**"
-      - "mise.toml"
-      - "package.json"
-      - "src/**"
-      - "scripts/**"
-      - "tasks.toml"
-      - "cloudflare.config.ts"
-      - "wrangler.config.ts"
-  workflow_dispatch:
+      - .github/workflows/worker-deploy.yml
+      - bun.lock
+      - migrations/**
+      - mise.toml
+      - package.json
+      - src/**
+      - scripts/**
+      - tasks.toml
+      - cloudflare.config.ts
+      - wrangler.config.ts
+  workflow_dispatch: {}
 concurrency:
   group: worker-production
   cancel-in-progress: false

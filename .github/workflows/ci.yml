@@ -1,12 +1,12 @@
 name: CI
-on:
+"on":
   push:
     branches:
       - main
   pull_request:
     branches:
       - main
-  workflow_dispatch:
+  workflow_dispatch: {}
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -81,7 +81,9 @@ jobs:
       - lint
       - test
       - worker
-    if: ${{ !cancelled() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
+    if: >-
+      ${{ !cancelled() && (contains(needs.*.result, 'failure')
+      || contains(needs.*.result, 'cancelled')) }}
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
