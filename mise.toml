@@ -16,9 +16,7 @@ pinact = "5.0.2"
 zizmor = "1.33.1"
 shellcheck = "0.12.0"
 rumdl = "v0.4.0"
-yamlfmt = "0.21.0"
-uv = "0.13.13"
-yamllint = "1.38.0"
+"aqua:owenlamont/ryl" = "0.30.0"
 betterleaks = "v1.10.1"
 
 [settings]
