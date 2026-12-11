@@ -25,7 +25,12 @@ automatically (see [Dependencies](#dependencies)).
 | Build the production Worker | `mise run worker:build` |
 | Validate the build without uploading | `mise run worker:dry-run` |
 
-`check` and `test` first generate Worker types with `cf workers types`.
+`check` and `test` first generate Worker types with `cf workers types`. The
+Lint and Test jobs in [`ci.yml`](.github/workflows/ci.yml) keep the artifact
+cache of that task between runs with mise-action's `cache_tasks`.
+Pushes to `main` save it and pull requests only restore it, so a pull request
+cannot write outputs that later runs reuse. Worker Deploy does not enable it,
+so a production deploy never restores task outputs.
 
 ### Dependencies
 
@@ -33,12 +38,6 @@ Only the mise deps provider `[deps.bun]` in [`mise.toml`](mise.toml) installs
 the `package.json` dependencies. With `auto = true`, `mise run` and `mise exec`
 run `bun install --frozen-lockfile` first and skip it while `bun.lock` and
 `package.json` are unchanged and `node_modules` exists, including in CI.
-
-The npm tools in `mise.toml`, such as `oxfmt`, are not `package.json`
-dependencies. mise installs them with its built-in aube, the default
-`npm.package_manager`, because only aube verifies the npm provenance that
-`mise.lock` records for them. Their dependency locks live in `.mise/locks/`;
-commit them together with `mise.lock`.
 
 - Keep the built-in provider and set only what differs from its defaults. Here
   that is `auto` and the frozen `run`; the default sources and outputs already
@@ -51,6 +50,17 @@ commit them together with `mise.lock`.
 - `[deps]` and the task artifact cache on `worker:generate-types` are
   experimental in mise, so `experimental = true` stays in `[settings]` while the
   repository uses either; without it, the cached task fails.
+- [`bunfig.toml`](bunfig.toml) makes Bun resolve only versions published at
+  least one day ago, transitive dependencies included, when `bun add`, `bun
+  update` or a Renovate lock update resolves a new version; the frozen install
+  keeps what `bun.lock` pins. It exempts `@risu729/tsconfigs`, which the shared
+  Renovate preset updates right after a release.
+
+The npm tools in `mise.toml`, such as `oxfmt`, are not `package.json`
+dependencies. mise installs them with its built-in aube, the default
+`npm.package_manager`, because only aube verifies the npm provenance that
+`mise.lock` records for them. Their dependency locks live in `.mise/locks/`;
+commit them together with `mise.lock`.
 
 ## Deployment
 
@@ -61,7 +71,10 @@ configuration, `tasks.toml`, `mise.toml`, `package.json`, `bun.lock` and the
 workflow itself; not `mise.lock`). It repeats the checks and tests, validates
 the build, creates missing Queues, applies pending D1 migrations from
 [`migrations/`](migrations), and deploys. Migrations run before the new Worker,
-so a migration must keep the currently deployed Worker working.
+so a migration must keep the currently deployed Worker working. The workflow
+installs mise and the tools with `cache: false`, like the release jobs of the
+shared configuration repositories, so a deploy never restores a cache entry
+that another workflow run wrote.
 
 ## Change Workflow
 
@@ -83,6 +96,11 @@ so a migration must keep the currently deployed Worker working.
   job runs only to fail when another job failed or was cancelled, so it shows as
   skipped when everything passed. CodeQL is also required. Never skip, disable
   or weaken a test or check to get CI green.
+- The [`mise audit`](.github/workflows/mise-audit.yml) workflow reports known
+  vulnerabilities of the tool versions in `mise.toml` as code scanning alerts,
+  on pull requests, on `main` and daily. A finding does not fail the job; the
+  job fails only when the audit cannot run. `mise upgrade --vulnerable` updates
+  the affected tools.
 - Do not write an ADR, code or a PR for a design still under discussion with the
   owner. Propose it to the owner first and start only after explicit approval.
 - Branches of merged PRs are deleted automatically. Delete branches of closed or
