@@ -6,9 +6,11 @@ depends = ["worker:generate-types"]
 usage = '''
 flag "--lint" help="Run hk check instead of fix"
 '''
+# In GitHub Actions, hk also reports findings as annotations and a job summary.
 run = """
 hk \
   {% if usage.lint %}check{% else %}fix{% endif %} \
+  {% if env.GITHUB_ACTIONS is defined %}--github-annotations{% endif %} \
   --all --no-progress --no-fail-fast
 """
 description = "Run hk linters and formatters."
