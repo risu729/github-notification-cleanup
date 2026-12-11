@@ -55,7 +55,10 @@ configuration, `tasks.toml`, `mise.toml`, `package.json`, `bun.lock` and the
 workflow itself; not `mise.lock`). It repeats the checks and tests, validates
 the build, creates missing Queues, applies pending D1 migrations from
 [`migrations/`](migrations), and deploys. Migrations run before the new Worker,
-so a migration must keep the currently deployed Worker working.
+so a migration must keep the currently deployed Worker working. The workflow
+installs mise and the tools with `cache: false`, like the release jobs of the
+shared configuration repositories, so a deploy never restores a cache entry
+that another workflow run wrote.
 
 ## Change Workflow
 
