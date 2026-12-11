@@ -39,12 +39,6 @@ the `package.json` dependencies. With `auto = true`, `mise run` and `mise exec`
 run `bun install --frozen-lockfile` first and skip it while `bun.lock` and
 `package.json` are unchanged and `node_modules` exists, including in CI.
 
-The npm tools in `mise.toml`, such as `oxfmt`, are not `package.json`
-dependencies. mise installs them with its built-in aube, the default
-`npm.package_manager`, because only aube verifies the npm provenance that
-`mise.lock` records for them. Their dependency locks live in `.mise/locks/`;
-commit them together with `mise.lock`.
-
 - Keep the built-in provider and set only what differs from its defaults. Here
   that is `auto` and the frozen `run`; the default sources and outputs already
   match this repository.
@@ -61,6 +55,12 @@ commit them together with `mise.lock`.
   update` or a Renovate lock update resolves a new version; the frozen install
   keeps what `bun.lock` pins. It exempts `@risu729/tsconfigs`, which the shared
   Renovate preset updates right after a release.
+
+The npm tools in `mise.toml`, such as `oxfmt`, are not `package.json`
+dependencies. mise installs them with its built-in aube, the default
+`npm.package_manager`, because only aube verifies the npm provenance that
+`mise.lock` records for them. Their dependency locks live in `.mise/locks/`;
+commit them together with `mise.lock`.
 
 ## Deployment
 
