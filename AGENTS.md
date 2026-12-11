@@ -45,6 +45,11 @@ run `bun install --frozen-lockfile` first and skip it while `bun.lock` and
 - `[deps]` and the task artifact cache on `worker:generate-types` are
   experimental in mise, so `experimental = true` stays in `[settings]` while the
   repository uses either; without it, the cached task fails.
+- The Lint and Test jobs in [`ci.yml`](.github/workflows/ci.yml) keep that task
+  artifact cache between runs with mise-action's `cache_tasks`. Pushes to
+  `main` save it and pull requests only restore it, so a pull request cannot
+  write outputs that later runs reuse. Worker Deploy does not enable it, so a
+  production deploy never restores task outputs.
 
 ## Deployment
 
