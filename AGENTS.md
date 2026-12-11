@@ -45,6 +45,11 @@ run `bun install --frozen-lockfile` first and skip it while `bun.lock` and
 - `[deps]` and the task artifact cache on `worker:generate-types` are
   experimental in mise, so `experimental = true` stays in `[settings]` while the
   repository uses either; without it, the cached task fails.
+- [`bunfig.toml`](bunfig.toml) makes Bun resolve only versions published at
+  least one day ago, transitive dependencies included, when `bun add`, `bun
+  update` or a Renovate lock update resolves a new version; the frozen install
+  keeps what `bun.lock` pins. It exempts `@risu729/tsconfigs`, which the shared
+  Renovate preset updates right after a release.
 
 ## Deployment
 
