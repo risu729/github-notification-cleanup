@@ -182,6 +182,15 @@ Run the repository checks with:
 mise run check --lint
 ```
 
+Worker type generation uses mise's local task cache. The cache includes the
+Worker configuration, sources, dependency locks, and tool configuration, and
+uses content hashes to detect changed inputs or edited outputs, and restores
+`.cloudflare/types` when it is missing or modified. Run
+`mise run --force worker:generate-types` to regenerate the types explicitly.
+On Windows, mise memoizes content hashes by file size and modification time
+only; if an external tool replaces a source while preserving both, touch it
+before rerunning.
+
 Create `.dev.vars` with a suitable token for local Worker development:
 
 ```dotenv
