@@ -25,7 +25,12 @@ automatically (see [Dependencies](#dependencies)).
 | Build the production Worker | `mise run worker:build` |
 | Validate the build without uploading | `mise run worker:dry-run` |
 
-`check` and `test` first generate Worker types with `cf workers types`.
+`check` and `test` first generate Worker types with `cf workers types`. The
+Lint and Test jobs in [`ci.yml`](.github/workflows/ci.yml) keep the artifact
+cache of that task between runs with mise-action's `cache_tasks`.
+Pushes to `main` save it and pull requests only restore it, so a pull request
+cannot write outputs that later runs reuse. Worker Deploy does not enable it,
+so a production deploy never restores task outputs.
 
 ### Dependencies
 
@@ -51,6 +56,11 @@ commit them together with `mise.lock`.
 - `[deps]` and the task artifact cache on `worker:generate-types` are
   experimental in mise, so `experimental = true` stays in `[settings]` while the
   repository uses either; without it, the cached task fails.
+- [`bunfig.toml`](bunfig.toml) makes Bun resolve only versions published at
+  least one day ago, transitive dependencies included, when `bun add`, `bun
+  update` or a Renovate lock update resolves a new version; the frozen install
+  keeps what `bun.lock` pins. It exempts `@risu729/tsconfigs`, which the shared
+  Renovate preset updates right after a release.
 
 ## Deployment
 
@@ -61,7 +71,10 @@ configuration, `tasks.toml`, `mise.toml`, `package.json`, `bun.lock` and the
 workflow itself; not `mise.lock`). It repeats the checks and tests, validates
 the build, creates missing Queues, applies pending D1 migrations from
 [`migrations/`](migrations), and deploys. Migrations run before the new Worker,
-so a migration must keep the currently deployed Worker working.
+so a migration must keep the currently deployed Worker working. The workflow
+installs mise and the tools with `cache: false`, like the release jobs of the
+shared configuration repositories, so a deploy never restores a cache entry
+that another workflow run wrote.
 
 ## Change Workflow
 
