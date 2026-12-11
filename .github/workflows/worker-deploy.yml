@@ -1,20 +1,20 @@
 name: Worker Deploy
-on:
+"on":
   push:
     branches:
       - main
     paths:
-      - ".github/workflows/worker-deploy.yml"
-      - "bun.lock"
-      - "migrations/**"
-      - "mise.toml"
-      - "package.json"
-      - "src/**"
-      - "scripts/**"
-      - "tasks.toml"
-      - "cloudflare.config.ts"
-      - "wrangler.config.ts"
-  workflow_dispatch:
+      - .github/workflows/worker-deploy.yml
+      - bun.lock
+      - migrations/**
+      - mise.toml
+      - package.json
+      - src/**
+      - scripts/**
+      - tasks.toml
+      - cloudflare.config.ts
+      - wrangler.config.ts
+  workflow_dispatch: {}
 concurrency:
   group: worker-production
   cancel-in-progress: false
@@ -36,11 +36,9 @@ jobs:
         with:
           persist-credentials: false
       - name: Install mise
-        uses: jdx/mise-action@08ae2a091c038e1e05ec6f5115dc5c69d5a2a6b8 # v5.1.2
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
-          version: 2026.10.10
-      - name: Install dependencies
-        run: mise deps
+          version: 2026.12.6
       - name: Run checks
         run: mise run check --lint
       - name: Run tests
@@ -48,7 +46,7 @@ jobs:
       - name: Build Worker
         run: mise run worker:build
       - name: Validate Worker deployment
-        uses: risu729/wrangler-deploy-action@a9db854f3a31cdf3cdf28977e66f52f32fc9e8a0 # v2.2.2
+        uses: risu729/wrangler-deploy-action@52b0bb0f6c0969897cb84b47f4d5ebc3650f2d0c # v4.0.1
         with:
           mode: dry-run
           worker: github-notification-cleanup
@@ -64,7 +62,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: mise run worker:migrate
       - name: Deploy Worker
-        uses: risu729/wrangler-deploy-action@a9db854f3a31cdf3cdf28977e66f52f32fc9e8a0 # v2.2.2
+        uses: risu729/wrangler-deploy-action@52b0bb0f6c0969897cb84b47f4d5ebc3650f2d0c # v4.0.1
         with:
           mode: production
           worker: github-notification-cleanup

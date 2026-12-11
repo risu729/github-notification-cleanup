@@ -6,7 +6,7 @@ attention.
 ## Behavior
 
 A Cloudflare Worker polls GitHub every 5 minutes and publishes pull request and
-Actions check suite notifications to a Cloudflare Queue. Queue consumers
+check suite/run notifications to a Cloudflare Queue. Queue consumers
 evaluate at most ten notifications per invocation and scale out automatically,
 so bursts drain independently of the polling schedule.
 
@@ -36,8 +36,8 @@ failure and is consumed after a successful or partial scan.
 
 A notification is marked done when any of these rules match:
 
-- its pull request was opened by Renovate and either has GitHub auto-merge
-  enabled or has already been merged; or
+- its pull request was opened by Renovate, regardless of its state, auto-merge
+  setting, repository, or timeline activity; or
 - its head branch begins with `release` in any `jdx/*` or `risu729/*`
   repository; or
 - its pull request is open in `jdx/*` and was authored by someone other than
@@ -55,8 +55,20 @@ A notification is marked done when any of these rules match:
 - every attributable activity in the notification window is from the
   authenticated user or a configured bot, and at least one is a configured bot
   comment or review; or
+- a check notification reports a failure, timeout, or startup failure in any
+  repository, including repositories owned by other users or organizations; or
 - an Actions failure or cancellation has been superseded by a newer run of the
   same workflow and branch, including a later rerun attempt of the same run.
+
+Failed-check suppression applies to `CheckSuite` and `CheckRun` notifications,
+regardless of their notification reason or check provider. Generated Actions
+failure titles, including rerun attempts, identify failures even when GitHub
+omits the check URL. For other check notifications with a Checks API URL, the
+Worker reads the suite or run and requires a completed `failure`, `timed_out`,
+or `startup_failure` conclusion. Missing identities and unrecognized titles are
+retained. Successful, queued, and neutral checks are not suppressed by this
+rule. PR conversations are not hidden merely because a check on that PR fails.
+The existing concurrent-update recheck and Queue retries still apply.
 
 GitHub's notification API does not identify the workflow run behind a check
 suite notification. The Worker therefore reconstructs the exact generated
@@ -87,10 +99,14 @@ authenticated user also triggers suppression after the full window passes these
 checks. The thread is fetched again immediately before it is marked done to
 reduce the chance of hiding a concurrent update. GitHub does not provide a
 conditional mark-done operation, so a narrow race remains between those two
-requests.
+requests. If the recheck detects a concurrent update, the individual Queue
+message is retried with the existing backoff instead of being retained and
+acknowledged. This also covers read/unread changes that do not advance the
+notification's update timestamp.
 
 Comments and reviews by CodeRabbit, Codecov, Greptile, Sourcery,
-`mise-en-dev`, and `BrewTestBot` trigger bot-review suppression.
+`mise-en-dev`, `BrewTestBot`, and `github-advanced-security[bot]` trigger
+bot-review suppression.
 Cross-references by those bots are ignored as supporting activity but do not
 trigger suppression by themselves. Mentions of the CodeRabbit, Greptile, and
 Sourcery command identities are also ignored as supporting activity so their
@@ -112,10 +128,10 @@ PR auto-close warnings are recognized by the `<!-- pr-closer-warning` marker
 emitted by `jdx/pr-closer` and the immutable `github-actions[bot]` ID. The
 unmarked auto-close comment and the subsequent `closed` event are retained.
 
-Open Renovate pull requests without GitHub auto-merge, such as major updates
-that need manual review, are only suppressed by the stricter bot-review rule.
-Merged Renovate pull requests are suppressed regardless of who performed the
-merge; merely closed Renovate pull requests are retained.
+All Renovate-authored pull requests are suppressed, including open or draft
+pull requests without GitHub auto-merge and pull requests closed without merging.
+The author is identified by its immutable GitHub ID. Human comments do not block
+this rule. Other authors still use the existing suppression rules.
 Marking a notification as done does not modify its pull request.
 
 ## Setup

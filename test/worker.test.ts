@@ -83,8 +83,8 @@ const workflowThread = (notification: Notification): Record<string, unknown> => 
   repository: { full_name: notification.repository },
   subject: {
     title: notification.subjectTitle,
-    type: "CheckSuite",
-    url: null,
+    type: notification.subjectType,
+    url: notification.subjectUrl.includes("/repos/") ? notification.subjectUrl : null,
   },
   unread: notification.unread,
   updated_at: notification.updatedAt,
@@ -193,6 +193,7 @@ describe("notification discovery", () => {
       botReviewMarkedDone: 0,
       cloudflareDeploymentMarkedDone: 0,
       evaluated: 0,
+      failedChecksMarkedDone: 0,
       markedDone: 0,
       mergeMarkedDone: 0,
       notifications: 2,
@@ -210,16 +211,21 @@ describe("notification discovery", () => {
     });
   });
 
-  test("enqueues Actions check suite notifications", async () => {
-    const candidate = workflowNotification();
+  test.each([
+    { reason: "ci_activity", subjectType: "CheckSuite" },
+    { reason: "subscribed", subjectType: "CheckSuite" },
+    { reason: "subscribed", subjectType: "CheckRun" },
+  ] as const)("enqueues check subjects with reason $reason", async (testCase) => {
+    const { reason, subjectType } = testCase;
+    const candidate = { ...workflowNotification(), subjectType };
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       response([
         {
           id: candidate.id,
           last_read_at: candidate.lastReadAt,
-          reason: "ci_activity",
+          reason,
           repository: { full_name: candidate.repository },
-          subject: { title: candidate.subjectTitle, type: "CheckSuite", url: null },
+          subject: { title: candidate.subjectTitle, type: subjectType, url: null },
           unread: candidate.unread,
           updated_at: candidate.updatedAt,
           url: candidate.subjectUrl,
@@ -356,7 +362,63 @@ describe("notification Queue consumer", () => {
     vi.restoreAllMocks();
   });
 
-  test("marks an auto-merge Renovate notification done and acknowledges it", async () => {
+  test.each([false, true])("handles security reviews with human activity %s", async (human) => {
+    let markedDone = false;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const request = input instanceof Request ? input : new Request(input, init);
+      const pathname = new URL(request.url).pathname;
+      if (pathname === "/user") {
+        return response({ id: 79_110_363, login: "risu729" });
+      }
+      if (pathname === "/notifications/threads/1") {
+        if (request.method === "DELETE") {
+          markedDone = true;
+          return new Response(null, { status: 204 });
+        }
+        return response(thread("1", 1));
+      }
+      if (pathname === "/repos/owner/repo/pulls/1") {
+        return response(pullRequest(1, { user: { id: 79_110_363 } }));
+      }
+      if (pathname === "/repos/owner/repo/issues/1/timeline") {
+        const events = [
+          {
+            event: "reviewed",
+            submitted_at: "2026-08-04T00:01:00Z",
+            user: { id: 62_310_815 },
+          },
+        ];
+        return response([
+          ...events,
+          ...(human
+            ? [
+                {
+                  actor: { id: 1 },
+                  created_at: "2026-08-04T00:01:30Z",
+                  event: "commented",
+                },
+              ]
+            : []),
+        ]);
+      }
+      return response({ message: "unexpected test request" }, 500);
+    });
+    vi.spyOn(console, "log").mockImplementation(() => undefined);
+
+    await worker.queue(queueBatch([notification("1", 1)]), env);
+
+    expect(markedDone).toBe(!human);
+    const audit = await env.DB.prepare(
+      "SELECT outcome, reason FROM cleanup_run_notifications WHERE notification_id = '1'",
+    ).first<{ outcome: string; reason: string }>();
+    expect(audit).toEqual(
+      human
+        ? { outcome: "retained", reason: "requires_attention" }
+        : { outcome: "marked_done", reason: "ignored_bot_review" },
+    );
+  });
+
+  test.each([null, {}])("suppresses Renovate with auto-merge %s", async (autoMerge) => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
       const url =
         typeof input === "string" ? input : input instanceof Request ? input.url : input.href;
@@ -371,7 +433,7 @@ describe("notification Queue consumer", () => {
       if (pathname === "/repos/owner/repo/pulls/1") {
         return response(
           pullRequest(1, {
-            auto_merge: {},
+            auto_merge: autoMerge,
             user: { id: 29_139_614 },
           }),
         );
@@ -393,7 +455,7 @@ describe("notification Queue consumer", () => {
     const audit = await env.DB.prepare(
       "SELECT outcome, reason FROM cleanup_run_notifications WHERE notification_id = '1'",
     ).first<{ outcome: string; reason: string }>();
-    expect(audit).toEqual({ outcome: "marked_done", reason: "renovate_auto_merge" });
+    expect(audit).toEqual({ outcome: "marked_done", reason: "renovate_pull_request" });
   });
 
   test.each([
@@ -438,12 +500,12 @@ describe("notification Queue consumer", () => {
     const audit = await env.DB.prepare(
       "SELECT outcome, reason FROM cleanup_run_notifications WHERE notification_id = '1'",
     ).first<{ outcome: string; reason: string }>();
-    expect(audit).toEqual({ outcome: "marked_done", reason: "renovate_merged" });
+    expect(audit).toEqual({ outcome: "marked_done", reason: "renovate_pull_request" });
     const [run] = await loadRuns();
     expect(JSON.parse(run?.summary ?? "null")).toMatchObject({ renovateMarkedDone: 1 });
   });
 
-  test("retains a Renovate-authored pull request closed without merge", async () => {
+  test("marks a Renovate-authored pull request closed without merge done", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
       const url =
         typeof input === "string" ? input : input instanceof Request ? input.url : input.href;
@@ -465,8 +527,8 @@ describe("notification Queue consumer", () => {
           }),
         );
       }
-      if (pathname === "/repos/owner/repo/issues/1/timeline") {
-        return response([]);
+      if (pathname === "/notifications/threads/1" && method === "DELETE") {
+        return new Response(null, { status: 204 });
       }
       return response({ message: "unexpected test request" }, 500);
     });
@@ -481,7 +543,7 @@ describe("notification Queue consumer", () => {
     const audit = await env.DB.prepare(
       "SELECT outcome, reason FROM cleanup_run_notifications WHERE notification_id = '1'",
     ).first<{ outcome: string; reason: string }>();
-    expect(audit).toEqual({ outcome: "retained", reason: "requires_attention" });
+    expect(audit).toEqual({ outcome: "marked_done", reason: "renovate_pull_request" });
   });
 
   test("marks a jdx release pull request notification done and acknowledges it", async () => {
@@ -635,7 +697,7 @@ describe("notification Queue consumer", () => {
         return response(
           pullRequest(560, {
             html_url: "https://github.com/unsw-ajc-society/ajcsoc-website/pull/560",
-            user: { id: 29_139_614 },
+            user: { id: 1 },
           }),
         );
       }
@@ -1198,7 +1260,7 @@ describe("notification Queue consumer", () => {
       expectedReason: "stale_workflow_run",
       name: "a newer run with a different commit",
       runs: [
-        workflowRun(),
+        workflowRun({ conclusion: "cancelled" }),
         workflowRun({
           conclusion: "success",
           created_at: "2026-08-04T00:03:00Z",
@@ -1209,7 +1271,7 @@ describe("notification Queue consumer", () => {
       ],
     },
     {
-      attempts: { "100/1": workflowRun() },
+      attempts: { "100/1": workflowRun({ conclusion: "cancelled" }) },
       expectedOutcome: "marked_done",
       expectedReason: "stale_workflow_run",
       name: "a later rerun of the same commit",
@@ -1227,7 +1289,7 @@ describe("notification Queue consumer", () => {
       expectedOutcome: "retained",
       expectedReason: "workflow_run_current_or_ambiguous",
       name: "no superseding run",
-      runs: [workflowRun()],
+      runs: [workflowRun({ conclusion: "cancelled" })],
     },
     {
       attempts: {},
@@ -1235,8 +1297,9 @@ describe("notification Queue consumer", () => {
       expectedReason: "workflow_run_current_or_ambiguous",
       name: "more than one plausible run",
       runs: [
-        workflowRun(),
+        workflowRun({ conclusion: "cancelled" }),
         workflowRun({
+          conclusion: "cancelled",
           created_at: "2026-08-04T00:01:00Z",
           id: 101,
           updated_at: "2026-08-04T00:02:10Z",
@@ -1244,7 +1307,10 @@ describe("notification Queue consumer", () => {
       ],
     },
   ])("classifies an Actions notification with $name", async (testCase) => {
-    const candidate = workflowNotification();
+    const candidate = {
+      ...workflowNotification(),
+      subjectTitle: "test workflow run cancelled for feature branch",
+    };
     let markedDone = false;
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
       const request = input instanceof Request ? input : new Request(input, init);
@@ -1293,6 +1359,125 @@ describe("notification Queue consumer", () => {
       workflowRuns: 1,
     });
   });
+
+  test.each(["CheckSuite", "CheckRun"] as const)("marks a failed %s done", async (subjectType) => {
+    const repository = subjectType === "CheckSuite" ? "jdx/mise" : "external/project";
+    const candidate: Notification = {
+      ...workflowNotification(),
+      repository,
+      subjectType,
+      subjectUrl:
+        subjectType === "CheckSuite"
+          ? "https://api.github.com/notifications/threads/1"
+          : "https://api.github.com/repos/external/project/check-runs/700",
+    };
+    let markedDone = false;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const request = input instanceof Request ? input : new Request(input, init);
+      const pathname = new URL(request.url).pathname;
+      if (pathname === "/user") {
+        return response({ id: 79_110_363, login: "risu729" });
+      }
+      if (pathname === "/notifications/threads/1") {
+        if (request.method === "DELETE") {
+          markedDone = true;
+          return new Response(null, { status: 204 });
+        }
+        return response(workflowThread(candidate));
+      }
+      if (pathname === "/repos/external/project/check-runs/700") {
+        return response({ conclusion: "failure", status: "completed" });
+      }
+      return response({ message: "unexpected test request" }, 500);
+    });
+    vi.spyOn(console, "log").mockImplementation(() => undefined);
+
+    await worker.queue(queueBatch([candidate]), env);
+
+    expect(markedDone).toBe(true);
+    const audit = await env.DB.prepare(
+      "SELECT outcome, reason, subject_type FROM cleanup_run_notifications WHERE notification_id = '1'",
+    ).first<{ outcome: string; reason: string; subject_type: string }>();
+    expect(audit).toEqual({
+      outcome: "marked_done",
+      reason: "failed_check",
+      subject_type: subjectType,
+    });
+    const [run] = await loadRuns();
+    expect(JSON.parse(run?.summary ?? "null")).toMatchObject({
+      failedChecksMarkedDone: 1,
+      staleWorkflowRunsMarkedDone: 0,
+      workflowRuns: 1,
+    });
+  });
+
+  test.each(["updated_at", "last_read_at", "unread"] as const)(
+    "retries a notification after %s changes",
+    async (field) => {
+      const candidate: Notification = {
+        ...notification("1", 319),
+        repository: "jdx/packslip",
+        subjectUrl: "https://api.github.com/repos/jdx/packslip/pulls/319",
+      };
+      const initialThread = {
+        ...thread("1", 319),
+        repository: { full_name: candidate.repository },
+        subject: { title: candidate.subjectTitle, type: "PullRequest", url: candidate.subjectUrl },
+      };
+      const latestThread = {
+        ...initialThread,
+        [field]: field === "unread" ? true : "2026-08-04T00:03:00Z",
+      };
+      let reads = 0;
+      let markedDone = false;
+      vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+        const request = input instanceof Request ? input : new Request(input, init);
+        const pathname = new URL(request.url).pathname;
+        if (pathname === "/user") {
+          return response({ id: 79_110_363, login: "risu729" });
+        }
+        if (pathname === "/notifications/threads/1") {
+          if (request.method === "DELETE") {
+            markedDone = true;
+            return new Response(null, { status: 204 });
+          }
+          reads += 1;
+          return response(reads === 1 ? initialThread : latestThread);
+        }
+        if (pathname === "/repos/jdx/packslip/pulls/319") {
+          return response(pullRequest(319, { head: { ref: "release-plz" } }));
+        }
+        return response({ message: "unexpected test request" }, 500);
+      });
+      vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      vi.spyOn(console, "log").mockImplementation(() => undefined);
+      const firstBatch = queueBatch([candidate]);
+
+      await worker.queue(firstBatch, env);
+
+      expect(markedDone).toBe(false);
+      const firstResult = await getQueueResult(firstBatch, createExecutionContext());
+      expect(firstResult.explicitAcks).toEqual([]);
+      expect(firstResult.retryMessages).toEqual([{ msgId: "message-0" }]);
+      const [firstRun] = await loadRuns();
+      expect(firstRun?.status).toBe("partial");
+      const secondBatch = queueBatch([candidate], 2);
+
+      await worker.queue(secondBatch, env);
+
+      expect(markedDone).toBe(true);
+      const secondResult = await getQueueResult(secondBatch, createExecutionContext());
+      expect(secondResult.explicitAcks).toEqual(["message-0"]);
+      expect(secondResult.retryMessages).toEqual([]);
+      const { results } = await env.DB.prepare(
+        "SELECT outcome, reason FROM cleanup_run_notifications ORDER BY id",
+      ).all<{ outcome: string; reason: string }>();
+      expect(results).toEqual([
+        { outcome: "retry_pending", reason: "concurrently_updated" },
+        { outcome: "marked_done", reason: "release_pull_request" },
+      ]);
+    },
+  );
 
   test("records and retries a transient notification failure", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
