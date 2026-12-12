@@ -74,7 +74,7 @@ jobs:
       - name: Build Worker
         run: mise run worker:build
       - name: Validate Worker deployment
-        uses: risu729/wrangler-deploy-action@377b1ef6f89a76f11ef536d7d3333d913be14860 # v4.0.2
+        uses: risu729/wrangler-deploy-action@c7fc8adbdc5246493dbdecf1983dc88de9aefeae # v4.2.0
         with:
           mode: dry-run
           worker: github-notification-cleanup
