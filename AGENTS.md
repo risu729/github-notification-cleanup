@@ -56,7 +56,7 @@ run `bun install --frozen-lockfile` first and skip it while `bun.lock` and
   keeps what `bun.lock` pins. It exempts `@risu729/tsconfigs`, which the shared
   Renovate preset updates right after a release.
 
-The npm tools in `mise.toml`, such as `oxfmt`, are not `package.json`
+The npm tools in `mise.toml`, such as TypeScript, are not `package.json`
 dependencies. mise installs them with its built-in aube, the default
 `npm.package_manager`, because only aube verifies the npm provenance that
 `mise.lock` records for them. Their dependency locks live in `.mise/locks/`;
@@ -159,7 +159,7 @@ depends on it.
 
 Every mise configuration here that installs a tool with the npm backend, as
 `npm:<package>` or through a registry shorthand that `mise.lock` resolves to
-`backend = "npm:..."` (such as `oxfmt`), also configures `node`. mise can
+`backend = "npm:..."` also configures `node`. mise can
 install these packages without node (with its embedded aube by default) and
 uses node only when the configuration already has it
 ([`get_dependencies`][mise-npm-deps]). The installed command still runs the
