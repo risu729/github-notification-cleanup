@@ -42,6 +42,9 @@ jobs:
           cache: false # Production deploys must not restore a potentially poisoned cache.
       - name: Run checks
         run: mise run check --lint
+        env:
+          # pinact verifies action version comments through the GitHub API.
+          GITHUB_TOKEN: ${{ github.token }}
       - name: Run tests
         run: mise run test
       - name: Build Worker
