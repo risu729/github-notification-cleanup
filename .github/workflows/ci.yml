@@ -23,19 +23,19 @@ jobs:
       contents: read # for checkout
     steps:
       - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - name: Install mise
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@v5.6.2
         with:
-          version: 2026.12.10
+          version: 2026.12.11
           # Restore the cached worker:generate-types output; only main pushes save it.
           cache_tasks: true
       - name: Run check
         run: mise run check --lint
         env:
-          # pinact verifies action version comments through the GitHub API.
+          # Read-only job token for arbitre's online lookups of upstream actions.
           GITHUB_TOKEN: ${{ github.token }}
   test:
     name: Test
@@ -45,13 +45,13 @@ jobs:
       contents: read # for checkout
     steps:
       - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - name: Install mise
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@v5.6.2
         with:
-          version: 2026.12.10
+          version: 2026.12.11
           # Restore the cached worker:generate-types output; only main pushes save it.
           cache_tasks: true
       - name: Run tests
@@ -64,17 +64,17 @@ jobs:
       contents: read # for checkout
     steps:
       - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - name: Install mise
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@v5.6.2
         with:
-          version: 2026.12.10
+          version: 2026.12.11
       - name: Build Worker
         run: mise run worker:build
       - name: Validate Worker deployment
-        uses: risu729/wrangler-deploy-action@c7fc8adbdc5246493dbdecf1983dc88de9aefeae # v4.2.0
+        uses: risu729/wrangler-deploy-action@v4.2.0
         with:
           mode: dry-run
           worker: github-notification-cleanup
@@ -103,4 +103,4 @@ jobs:
       actions: read # for actions-timeline
     steps:
       - name: actions-timeline
-        uses: Kesin11/actions-timeline@d547cc51bd6e8016ac50219eeb29a9eb385a2546 # v4.0.0
+        uses: Kesin11/actions-timeline@v4.0.0
