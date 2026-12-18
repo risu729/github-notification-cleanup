@@ -20,6 +20,8 @@ rumdl = "v0.4.2"
 betterleaks = "v2.0.3"
 
 [settings]
+# Create mise.lock for new configs as well (unset only maintains existing ones).
+# Lock Linux x64 for CI and macOS arm64 for local development only.
 lockfile = true
 lockfile_platforms = ["linux-x64", "macos-arm64"]
 experimental = true
