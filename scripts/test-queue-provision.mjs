@@ -4,11 +4,28 @@ import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+// JSON strings are valid TOML basic strings, so values are written as inline TOML from JSON.
+const tomlValue = (value) => {
+  if (Array.isArray(value)) return `[${value.map(tomlValue).join(", ")}]`;
+  if (typeof value === "object") {
+    const entries = Object.entries(value).map(
+      ([key, item]) => `${JSON.stringify(key)} = ${tomlValue(item)}`,
+    );
+    return `{ ${entries.join(", ")} }`;
+  }
+  return JSON.stringify(value);
+};
+const tomlTable = (table) =>
+  Object.entries(table)
+    .map(([key, value]) => `${JSON.stringify(key)} = ${tomlValue(value)}\n`)
+    .join("");
+
 const directory = mkdtempSync(join(tmpdir(), "queue-provision-test-"));
 try {
   mkdirSync(join(directory, "bin"));
-  writeFileSync(join(directory, "mise.toml"), '[task_config]\nincludes = ["tasks.toml"]\n');
-  writeFileSync(join(directory, "tasks.toml"), readFileSync("tasks.toml"));
+  // Copy only the task under test: the full mise.toml would also install tools and dependencies.
+  const task = Bun.TOML.parse(readFileSync("mise.toml", "utf8")).tasks["worker:provision"];
+  writeFileSync(join(directory, "mise.toml"), `[tasks."worker:provision"]\n${tomlTable(task)}`);
   const executable = join(directory, "bin", "bun");
   writeFileSync(
     executable,

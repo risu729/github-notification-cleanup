@@ -29,5 +29,70 @@ task.source_freshness_hash_contents = true
 auto = true
 run = "bun install --frozen-lockfile"
 
-[task_config]
-includes = ["tasks.toml", "tasks"]
+[tasks.check]
+depends = ["worker:generate-types"]
+usage = '''
+flag "--lint" help="Run hk check instead of fix"
+'''
+# In GitHub Actions, hk also reports findings as annotations and a job summary.
+run = """
+hk \
+  {% if usage.lint %}check{% else %}fix{% endif %} \
+  {% if env.GITHUB_ACTIONS is defined %}--github-annotations{% endif %} \
+  --all --no-progress --no-fail-fast
+"""
+description = "Run hk linters and formatters."
+
+[tasks.test]
+depends = ["worker:generate-types"]
+env = { GH_TOKEN = "test" }
+run = ["bun run vitest run", "bun scripts/test-queue-provision.mjs"]
+description = "Run unit tests."
+
+[tasks."worker:generate-types"]
+sources = [
+  "src/**",
+  "bun.lock",
+  "cloudflare.config.ts",
+  "mise.lock",
+  "mise.toml",
+  "package.json",
+  "tsconfig.json",
+  "wrangler.config.ts",
+]
+outputs = [".cloudflare/types"]
+cache = { enabled = true, env = ["NODE_ENV", "NODE_OPTIONS", "BUN_OPTIONS"] }
+run = "bun run cf workers types --mode production"
+hide = true
+description = "Generate Cloudflare Worker runtime and binding types."
+
+[tasks."worker:migrate"]
+env.CLOUDFLARE_ACCOUNT_ID.required = "Set the Cloudflare account ID"
+env.CLOUDFLARE_API_TOKEN.required = "Set a Cloudflare Workers API token"
+run = "bun run cf d1 migrations apply 1a52ac9d-62e6-40b7-93c8-31ec58e49075 --dir migrations --table d1_migrations"
+description = "Apply pending migrations to the production D1 database."
+
+[tasks."worker:provision"]
+env.CLOUDFLARE_ACCOUNT_ID.required = "Set the Cloudflare account ID"
+env.CLOUDFLARE_API_TOKEN.required = "Set a Cloudflare Workers API token"
+run = '''
+queues="$(bun run cf queues list)"
+printf '%s\n' "$queues" | jq --exit-status 'type == "array" and all(.[]; .queue_name | type == "string")' >/dev/null
+for queue in github-notification-cleanup-notifications github-notification-cleanup-failures; do
+  if ! printf '%s\n' "$queues" | jq --exit-status --arg name "$queue" 'any(.[]; .queue_name == $name)' >/dev/null; then
+    bun run cf queues create --queue-name "$queue"
+  fi
+done
+'''
+description = "Create the production notification queues when absent."
+
+[tasks."worker:build"]
+run = [
+  "bun run cf build --mode production",
+  "bun scripts/verify-worker-config.mjs",
+]
+description = "Build the production Worker output for validation and deployment."
+
+[tasks."worker:dry-run"]
+run = "bun run cf workers versions create --prebuilt --mode production --worker github-notification-cleanup --dry-run"
+description = "Validate the prebuilt Worker without uploading or changing production."
