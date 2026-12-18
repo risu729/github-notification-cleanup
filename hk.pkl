@@ -12,7 +12,6 @@ steps =
       "tombi"
       "rumdl"
       "yaml"
-      "typos"
       "mise"
       "betterleaks"
       "hygiene"

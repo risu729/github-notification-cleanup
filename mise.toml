@@ -20,7 +20,6 @@ tombi = "1.12.0"
 rumdl = "v0.4.2"
 "aqua:owenlamont/ryl" = "0.30.1"
 betterleaks = "v2.0.3"
-typos = "1.53.0"
 
 [settings]
 # Create mise.lock for new configs as well (unset only maintains existing ones).
