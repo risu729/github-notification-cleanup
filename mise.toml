@@ -1,7 +1,7 @@
 # ref: https://mise.jdx.dev/configuration.html
 #:schema https://mise.jdx.dev/schema/mise.json
 
-min_version = "2026.11.15"
+min_version = "2026.12.11"
 
 [tools]
 node = "26.15.1"
@@ -11,10 +11,8 @@ pkl = "0.33.2"
 oxlint = "1.98.0"
 "aqua:oxc-project/oxc/oxfmt" = "0.83.0"
 "npm:typescript" = "7.0.2"
-jactionlint = "v2.7.2"
-ghalint = "1.6.0"
-pinact = "5.0.2"
-zizmor = "1.33.1"
+arbitre = "v3.0.0"
+gh-actions-lock = "0.5.1"
 shellcheck = "0.12.0"
 tombi = "1.12.0"
 rumdl = "v0.4.2"
