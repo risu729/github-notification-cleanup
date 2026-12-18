@@ -1,15 +1,20 @@
-amends "https://raw.githubusercontent.com/risu729/hk-config/v5.1.1/presets.pkl"
+amends "https://raw.githubusercontent.com/risu729/hk-config/v6.0.0/presets.pkl"
 
-import "https://raw.githubusercontent.com/risu729/hk-config/v5.1.1/helpers.pkl"
+import "https://raw.githubusercontent.com/risu729/hk-config/v6.0.0/helpers.pkl"
 
-steps = helpers.withNativeOxfmt(helpers.pick(new Listing {
-  "oxlint"
-  "oxfmt"
-  "tsc"
-  "github-actions"
-  "rumdl"
-  "yaml"
-  "mise"
-  "betterleaks"
-  "hygiene"
-}))
+steps =
+  helpers.withNativeOxfmt(
+    helpers.pick(new Listing {
+      "oxlint"
+      "oxfmt"
+      "tsc"
+      "github-actions"
+      "tombi"
+      "rumdl"
+      "yaml"
+      "mise"
+      "betterleaks"
+      "hygiene"
+      "hk"
+    }),
+  )
