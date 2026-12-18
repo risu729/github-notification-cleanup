@@ -21,9 +21,15 @@ betterleaks = "v2.0.3"
 
 [settings]
 # Create mise.lock for new configs as well (unset only maintains existing ones).
-# Lock Linux x64 for CI and macOS arm64 for local development only.
+# Lock mise's default platforms except Intel macOS and Windows.
 lockfile = true
-lockfile_platforms = ["linux-x64", "macos-arm64"]
+lockfile_platforms = [
+  "linux-x64",
+  "linux-x64-musl",
+  "linux-arm64",
+  "linux-arm64-musl",
+  "macos-arm64",
+]
 experimental = true
 task.source_freshness_hash_contents = true
 
