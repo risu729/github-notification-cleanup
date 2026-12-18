@@ -4,7 +4,8 @@ import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-// JSON strings are valid TOML basic strings, so values are written as inline TOML from JSON.
+// Enough TOML for this task: strings (JSON escapes are valid in TOML basic strings),
+// arrays and tables. It does not cover floats, datetimes or every control character.
 const tomlValue = (value) => {
   if (Array.isArray(value)) return `[${value.map(tomlValue).join(", ")}]`;
   if (typeof value === "object") {
