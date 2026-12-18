@@ -25,6 +25,10 @@ automatically (see [Dependencies](#dependencies)).
 | Build the production Worker | `mise run worker:build` |
 | Validate the build without uploading | `mise run worker:dry-run` |
 
+Tasks live in [`mise.toml`](mise.toml) under `[tasks]`. Put a file task in
+`mise-tasks/`, which mise loads by default, instead of adding a `tasks.toml` or
+`[task_config] includes` (risu, 2026-12-18).
+
 `check` and `test` first generate Worker types with `cf workers types`. The
 Lint and Test jobs in [`ci.yml`](.github/workflows/ci.yml) keep the artifact
 cache of that task between runs with mise-action's `cache_tasks`.
@@ -67,7 +71,7 @@ commit them together with `mise.lock`.
 Merging to `main` deploys production when the change touches the Worker.
 [`worker-deploy.yml`](.github/workflows/worker-deploy.yml) runs on pushes to
 `main` that touch one of its `paths` (sources, scripts, migrations, Worker
-configuration, `tasks.toml`, `mise.toml`, `package.json`, `bun.lock` and the
+configuration, `mise.toml`, `package.json`, `bun.lock` and the
 workflow itself; not `mise.lock`). It repeats the checks and tests, validates
 the build, creates missing Queues, applies pending D1 migrations from
 [`migrations/`](migrations), and deploys. Migrations run before the new Worker,
