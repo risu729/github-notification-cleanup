@@ -79,23 +79,12 @@ jobs:
           mode: dry-run
           worker: github-notification-cleanup
           build-mode: production
-  ci-check:
-    name: CI Check
+  actions-timeline:
+    name: Generate Actions Timeline
     needs:
       - lint
       - test
       - worker
-    if: >-
-      ${{ !cancelled() && (contains(needs.*.result, 'failure')
-      || contains(needs.*.result, 'cancelled')) }}
-    runs-on: ubuntu-26.04
-    timeout-minutes: 5
-    steps:
-      - run: exit 1
-  actions-timeline:
-    name: Generate Actions Timeline
-    needs:
-      - ci-check
     if: ${{ !cancelled() }}
     runs-on: ubuntu-26.04
     timeout-minutes: 5
