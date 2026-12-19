@@ -104,3 +104,10 @@ description = "Build the production Worker output for validation and deployment.
 [tasks."worker:dry-run"]
 run = "bun run cf workers versions create --prebuilt --mode production --worker github-notification-cleanup --dry-run"
 description = "Validate the prebuilt Worker without uploading or changing production."
+
+[hooks]
+postinstall = """
+{% if env.CI is undefined %}
+  hk install --mise
+{% endif %}
+"""
