@@ -30,12 +30,14 @@ jobs:
         uses: jdx/mise-action@v5.6.2
         with:
           version: 2026.12.12
-          # Restore the cached worker:generate-types output; only main pushes save it.
+          # Restore the cached worker:generate-types output; only main pushes
+          # save it.
           cache_tasks: true
       - name: Run check
         run: mise run check --lint
         env:
-          # Read-only job token for arbitre's online lookups of upstream actions.
+          # Read-only job token for arbitre's online lookups of upstream
+          # actions.
           GITHUB_TOKEN: ${{ github.token }}
   test:
     name: Test
@@ -52,7 +54,8 @@ jobs:
         uses: jdx/mise-action@v5.6.2
         with:
           version: 2026.12.12
-          # Restore the cached worker:generate-types output; only main pushes save it.
+          # Restore the cached worker:generate-types output; only main pushes
+          # save it.
           cache_tasks: true
       - name: Run tests
         run: mise run test
