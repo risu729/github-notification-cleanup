@@ -1,5 +1,5 @@
 name: CI
-"on":
+'on':
   push:
     branches:
       - main
@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
-      contents: read # for checkout
+      contents: read  # for checkout
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
@@ -42,7 +42,7 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
-      contents: read # for checkout
+      contents: read  # for checkout
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
@@ -61,7 +61,7 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
-      contents: read # for checkout
+      contents: read  # for checkout
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
@@ -89,7 +89,7 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
-      actions: read # for actions-timeline
+      actions: read  # for actions-timeline
     steps:
       - name: actions-timeline
         uses: Kesin11/actions-timeline@v4.0.0
