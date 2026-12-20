@@ -1,5 +1,5 @@
 name: Worker Deploy
-"on":
+'on':
   push:
     branches:
       - main
@@ -28,7 +28,7 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
-      contents: read # for checkout
+      contents: read  # for checkout
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
@@ -38,7 +38,7 @@ jobs:
         uses: jdx/mise-action@v5.6.2
         with:
           version: 2026.12.12
-          cache: false # Production deploys must not restore a potentially poisoned cache.
+          cache: false  # Production deploys must not restore a potentially poisoned cache.
       - name: Run checks
         run: mise run check --lint
         env:
@@ -70,7 +70,7 @@ jobs:
           mode: production
           worker: github-notification-cleanup
           build-mode: production
-          deploy-triggers: "true"
+          deploy-triggers: 'true'
           cloudflare-account-id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           cloudflare-api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           secrets-json: >-
