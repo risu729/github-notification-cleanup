@@ -1,6 +1,6 @@
-amends "https://raw.githubusercontent.com/risu729/hk-config/v9.1.0/presets.pkl"
+amends "https://raw.githubusercontent.com/risu729/hk-config/v9.3.0/presets.pkl"
 
-import "https://raw.githubusercontent.com/risu729/hk-config/v9.1.0/helpers.pkl"
+import "https://raw.githubusercontent.com/risu729/hk-config/v9.3.0/helpers.pkl"
 
 local picked =
   helpers.withNativeOxfmt(
@@ -18,24 +18,8 @@ local picked =
       "hygiene"
       "hk-validate"
       "pkl"
-      // Last, so the worker-types step below joins its run group: hk ignores `depends` on a
-      // step outside the group, and a step added to `picked` goes after every picked one.
       "tsc"
     }),
   )
 
-local tsc = picked["tsc"] as Step
-
-steps = (picked) {
-  // tsc reads the generated `.cloudflare/types` and node_modules. `mise run check` depends on
-  // worker:generate-types, but the pre-commit hook runs hk directly; the task installs the bun
-  // dependencies first and is cached by its sources and outputs.
-  ["worker-types"] = new Step {
-    glob = tsc.glob
-    check = "mise run worker:generate-types"
-    hide = true
-  }
-  ["tsc"] = (tsc) {
-    depends = List("worker-types")
-  }
-}
+steps = helpers.withWorkerTypes(picked, "worker:generate-types")
