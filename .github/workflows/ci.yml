@@ -29,7 +29,7 @@ jobs:
       - name: Install mise
         uses: jdx/mise-action@v5.6.2
         with:
-          version: 2026.12.14
+          version: 2026.12.15
           # Restore the cached worker:generate-types output; only main pushes
           # save it.
           cache_tasks: true
@@ -53,7 +53,7 @@ jobs:
       - name: Install mise
         uses: jdx/mise-action@v5.6.2
         with:
-          version: 2026.12.14
+          version: 2026.12.15
           # Restore the cached worker:generate-types output; only main pushes
           # save it.
           cache_tasks: true
@@ -73,7 +73,7 @@ jobs:
       - name: Install mise
         uses: jdx/mise-action@v5.6.2
         with:
-          version: 2026.12.14
+          version: 2026.12.15
       - name: Build Worker
         run: mise run worker:build
       - name: Validate Worker deployment
