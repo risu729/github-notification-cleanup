@@ -8,9 +8,9 @@ setup; keep it accurate when behavior changes.
 
 Use English for everything published to GitHub: repository files, code comments,
 commit messages, branch names, and the titles, descriptions and comments of pull
-requests and issues. Do not translate existing content only to change its
-language. Preserve intentional localizations, locale-specific fixtures, quoted
-source text, and data whose exact wording is required for correctness.
+requests and issues. Preserve intentional localizations, locale-specific
+fixtures, quoted source text, and data whose exact wording is required for
+correctness.
 
 ## Development
 
