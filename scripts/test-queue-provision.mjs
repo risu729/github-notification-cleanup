@@ -24,9 +24,13 @@ const tomlTable = (table) =>
 const directory = mkdtempSync(join(tmpdir(), "queue-provision-test-"));
 try {
   mkdirSync(join(directory, "bin"));
-  // Copy only the task under test: the full mise.toml would also install tools and dependencies.
-  const task = Bun.TOML.parse(readFileSync("mise.toml", "utf8")).tasks["worker:provision"];
-  writeFileSync(join(directory, "mise.toml"), `[tasks."worker:provision"]\n${tomlTable(task)}`);
+  // Copy only the task under test and its jq: the full mise.toml would also install the other
+  // tools and dependencies.
+  const { tasks, tools } = Bun.TOML.parse(readFileSync("mise.toml", "utf8"));
+  writeFileSync(
+    join(directory, "mise.toml"),
+    `[tools]\n${tomlTable({ jq: tools.jq })}[tasks."worker:provision"]\n${tomlTable(tasks["worker:provision"])}`,
+  );
   const executable = join(directory, "bin", "bun");
   writeFileSync(
     executable,
