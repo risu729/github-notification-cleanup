@@ -6,7 +6,7 @@ min_version = "2026.12.16"
 [tools]
 node = "26.15.1"
 bun = "1.5.0"
-hk = "2.18.0"
+hk = "2.19.0"
 pkl = "0.33.2"
 oxlint = "1.99.0"
 "aqua:oxc-project/oxc/oxfmt" = "0.84.0"
