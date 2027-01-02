@@ -342,10 +342,10 @@ url = "https://unofficial-builds.nodejs.org/download/release/v26.15.1/node-v26.1
 checksum = "sha256:61736b6519adcc3142aba5a7cffe0763cd750f96b58a27ea4c95f109d9fe6515"
 url = "https://nodejs.org/dist/v26.15.1/node-v26.15.1-darwin-arm64.tar.gz"
 
-[[tools."npm:typescript"]]
+[[tools."npm:tsrs"]]
 version = "7.1.2"
-aube = { path = ".mise/locks/npm-typescript/7.1.2", digest = "sha256:0b55d5da4fc13e60abde9157379855fd7f019bc1e00b5efe783bbf1bd64dd964" }
-backend = "npm:typescript"
+aube = { path = ".mise/locks/npm-tsrs/7.1.2", digest = "sha256:9ddcb5c7c8dfc5b533287d87603231fa837a8bc7f63c2e019bce8a39d2c0486f" }
+backend = "npm:tsrs"
 specifiers = ["7.1.2"]
 
 [[tools.oxlint]]
